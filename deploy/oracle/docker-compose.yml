@@ -1,0 +1,30 @@
+# For an always-on VM (e.g. Oracle Cloud "Always Free"). Run from this folder:
+#   docker compose up -d --build                         # plain HTTP on port 80
+#   DOMAIN=trips.example.org APP_PUBLISH=127.0.0.1:7860 \
+#     docker compose --profile https up -d --build      # HTTPS via Caddy (needs a DNS name)
+services:
+  travel:
+    build: ../..
+    restart: unless-stopped
+    ports:
+      - "${APP_PUBLISH:-80}:7860"
+    volumes:
+      - travel-data:/home/user/data        # Temporal history survives restarts and upgrades
+    # environment:
+    #   WEB_EXTRA_ARGS: "--allow-claude"   # costs API credits; also set ANTHROPIC_API_KEY
+    #   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+
+  caddy:                                   # optional automatic HTTPS (Let's Encrypt)
+    image: caddy:2
+    profiles: ["https"]
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    command: caddy reverse-proxy --from ${DOMAIN:?set DOMAIN} --to travel:7860
+    volumes:
+      - caddy-data:/data
+
+volumes:
+  travel-data: {}
+  caddy-data: {}

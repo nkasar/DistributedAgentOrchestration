@@ -1,0 +1,52 @@
+{
+  "description": "A rejected flight is never booked; the traveller chooses another one.",
+  "setup": {
+    "approval_over_usd": 460
+  },
+  "turns": [
+    {
+      "user": "I need to fly from New York to Paris on 2031-12-15 for 2 people"
+    },
+    {
+      "user": "option 1"
+    },
+    {
+      "user": "Ada Lovelace"
+    },
+    {
+      "approve": false
+    },
+    {
+      "user": "option 2"
+    },
+    {
+      "approve": true
+    },
+    {
+      "user": "no thanks"
+    }
+  ],
+  "expect": {
+    "outcome": "completed",
+    "confirmed": [
+      {
+        "type": "flight",
+        "flight_id": "CO389",
+        "destination": "Paris",
+        "passengers": 2,
+        "passenger_name": "Ada Lovelace"
+      }
+    ],
+    "replies": {
+      "4": "not approved"
+    },
+    "path": [
+      "flight",
+      "flight",
+      "flight",
+      "flight:decide_booking",
+      "flight",
+      "flight:decide_booking"
+    ]
+  }
+}

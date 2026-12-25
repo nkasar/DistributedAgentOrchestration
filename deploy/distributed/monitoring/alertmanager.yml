@@ -1,0 +1,25 @@
+# Where alerts go. Out of the box: to the monitor, which logs them and shows them on its page.
+# Add a receiver that reaches a person, for example email or Slack (docs/MONITORING.md).
+route:
+  receiver: monitor
+  group_by: [alertname]
+  group_wait: 5s
+  group_interval: 30s
+  repeat_interval: 4h
+  routes:
+    - matchers: [alertname = Watchdog]
+      receiver: monitor
+      repeat_interval: 1m
+receivers:
+  - name: monitor
+    webhook_configs:
+      - url: http://monitor:8090/alerts
+        send_resolved: true
+inhibit_rules:              # one cause, one alert
+  - source_matchers: [alertname = DatabaseDown]
+    target_matchers: ['alertname =~ "AgentDown|AgentFailing|AgentNotReady|TemporalDown|PostgresAlone|TravellersGetErrors"']
+  - source_matchers: [alertname = TemporalDown]
+    target_matchers: [alertname = TravellersGetErrors]
+  - source_matchers: [alertname = AgentDown]
+    target_matchers: ['alertname =~ "AgentFailing|AgentSlow|CopyMissing"']
+    equal: [agent]

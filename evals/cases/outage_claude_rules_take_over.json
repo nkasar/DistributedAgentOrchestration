@@ -1,0 +1,66 @@
+{
+  "description": "Claude goes down between two messages: the rules go on with the same trip, and with the hotel that was asked for at the start.",
+  "models": {
+    "orchestrator": [
+      {
+        "tool": "send_to_agent",
+        "input": {
+          "agent": "flight",
+          "message": "Fly from New York to Paris on 2031-12-15 for 2 people"
+        }
+      },
+      {
+        "say": "Which flight would you like?"
+      },
+      {
+        "down": true
+      }
+    ]
+  },
+  "turns": [
+    {
+      "user": "Fly from New York to Paris on 2031-12-15 for 2 people, and a hotel there too"
+    },
+    {
+      "user": "cheapest"
+    },
+    {
+      "user": "Ada Lovelace"
+    },
+    {
+      "user": "4 nights"
+    },
+    {
+      "user": "option 2"
+    }
+  ],
+  "expect": {
+    "outcome": "completed",
+    "confirmed": [
+      {
+        "type": "flight",
+        "flight_id": "CO792",
+        "passengers": 2,
+        "passenger_name": "Ada Lovelace"
+      },
+      {
+        "type": "hotel",
+        "nights": 4,
+        "guests": 2
+      }
+    ],
+    "replies": {
+      "2": "carrying on with simple rules",
+      "3": "How many nights",
+      "5": "Your itinerary"
+    },
+    "path": [
+      "flight",
+      "flight",
+      "flight",
+      "hotel",
+      "hotel",
+      "hotel"
+    ]
+  }
+}

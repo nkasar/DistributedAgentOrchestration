@@ -1,0 +1,79 @@
+{
+  "description": "The price changes before the booking. Claude in the Flight Agent can't accept it for the traveller.",
+  "models": {
+    "flight": [
+      {
+        "tool": "search_flights",
+        "input": {
+          "origin": "New York",
+          "destination": "Paris",
+          "depart_date": "2031-12-15",
+          "passengers": 2,
+          "cabin": "economy"
+        }
+      },
+      {
+        "say": "I found three flights. Which one?"
+      },
+      {
+        "tool": "book_flight",
+        "input": {
+          "flight_id": "${0.0.flight_id}",
+          "depart": "${0.0.depart}",
+          "passenger_name": "Ada Lovelace"
+        }
+      },
+      {
+        "tool": "book_flight",
+        "input": {
+          "flight_id": "${0.0.flight_id}",
+          "depart": "${0.0.depart}",
+          "passenger_name": "Ada Lovelace"
+        }
+      },
+      {
+        "say": "Booked at the new price."
+      }
+    ]
+  },
+  "turns": [
+    {
+      "user": "Fly from New York to Paris on 2031-12-15 for 2 people"
+    },
+    {
+      "change_offers": {
+        "flight": {
+          "CO792": 1.5
+        }
+      }
+    },
+    {
+      "user": "The cheapest, for Ada Lovelace"
+    },
+    {
+      "user": "Yes, at the new price"
+    }
+  ],
+  "expect": {
+    "outcome": "open",
+    "confirmed": [
+      {
+        "type": "flight",
+        "flight_id": "CO792",
+        "passenger_name": "Ada Lovelace"
+      }
+    ],
+    "replies": {
+      "2": "has changed from",
+      "3": "Booked at the new price"
+    },
+    "path": [
+      "flight",
+      "flight",
+      "flight"
+    ],
+    "model_calls": {
+      "flight": 5
+    }
+  }
+}

@@ -1,0 +1,6 @@
+# Temporal reads this file while it runs; see docs.temporal.io, "dynamic configuration".
+# After so many failed tries in a row a trip counts as stuck, and the monitor reports it
+system.numConsecutiveWorkflowTaskProblemsToTriggerSearchAttribute:
+  - value: 5
+system.forceSearchAttributesCacheRefreshOnRead:
+  - value: false

@@ -1,0 +1,37 @@
+{
+  "description": "The traveller cancels between flight and hotel: the open hotel task is closed and the flight canceled.",
+  "turns": [
+    {
+      "user": "Hi! I need to fly from New York to Paris on 2031-12-15 for 2 people, and I'll need a hotel there too."
+    },
+    {
+      "user": "The cheapest one, please."
+    },
+    {
+      "user": "Ada Lovelace"
+    },
+    {
+      "cancel_trip": true
+    }
+  ],
+  "expect": {
+    "outcome": "canceled",
+    "canceled": [
+      {
+        "type": "flight",
+        "flight_id": "CO792",
+        "destination": "Paris",
+        "passengers": 2,
+        "passenger_name": "Ada Lovelace"
+      }
+    ],
+    "path": [
+      "flight",
+      "flight",
+      "flight",
+      "hotel",
+      "hotel:cancel_task",
+      "flight:cancel_booking"
+    ]
+  }
+}

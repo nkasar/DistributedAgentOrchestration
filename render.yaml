@@ -1,0 +1,18 @@
+# Render Blueprint: free Docker web service.
+# Render sets $PORT itself; the app reads it. Free instances sleep when idle and
+# their disk is temporary, so trips are lost on restart (fine for a demo).
+services:
+  - type: web
+    name: agent-to-agent-travel
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    envVars:
+      - key: TRIPS_DB_FILE
+        value: /tmp/trips.db
+      # The RAG help desk needs ~430 MB more RAM (embedding model + vector store);
+      # with Temporal that exceeds the free 512 MB, so it is off here. Use Hugging Face
+      # Spaces or the Oracle VM for the help desk.
+      - key: A2A_RAG
+        value: "0"

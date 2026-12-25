@@ -1,0 +1,50 @@
+{
+  "description": "An unclear answer must not cancel or keep anything: the question is asked again.",
+  "setup": {
+    "down": [
+      "hotel"
+    ]
+  },
+  "turns": [
+    {
+      "user": "Fly from New York to Paris on 2031-12-15 for 2 people, and a hotel there too"
+    },
+    {
+      "user": "cheapest"
+    },
+    {
+      "user": "Ada Lovelace"
+    },
+    {
+      "user": "Don't cancel my flight"
+    },
+    {
+      "user": "Can I cancel later?"
+    },
+    {
+      "user": "4 nights"
+    }
+  ],
+  "expect": {
+    "outcome": "open",
+    "confirmed": [
+      {
+        "type": "flight",
+        "flight_id": "CO792",
+        "passengers": 2,
+        "passenger_name": "Ada Lovelace"
+      }
+    ],
+    "replies": {
+      "4": "What would you like?",
+      "5": "What would you like?",
+      "6": "What would you like?"
+    },
+    "path": [
+      "flight",
+      "flight",
+      "flight",
+      "hotel:down"
+    ]
+  }
+}

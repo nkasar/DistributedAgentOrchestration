@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Travel Agents</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #1c2330; --muted: #667085; --line: #e4e7ec;
+    --accent: #2f6fde; --accent-ink: #ffffff; --me: #2f6fde; --me-ink: #ffffff;
+    --agent: #eef1f6; --ok: #1f8a4c; --warn: #b26b00; --bad: #c4372b;
+    --req: #2f6fde; --resp: #8a5cd0; --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1320; --panel: #171c2b; --ink: #e7eaf2; --muted: #98a2b3; --line: #273047;
+      --accent: #5b8ff0; --me: #3d6fd6; --agent: #222a3d; --ok: #46c37b; --warn: #e0a03a;
+      --bad: #ef6b5f; --req: #6f9cf3; --resp: #b18cf0;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+           padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { font-size: 16px; margin: 0 auto 0 0; }
+  .chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line);
+          color: var(--muted); white-space: nowrap; }
+  .chip.open { color: var(--accent); border-color: var(--accent); }
+  .chip.completed { color: var(--ok); border-color: var(--ok); }
+  .chip.compensated, .chip.compensating, .chip.expired { color: var(--warn); border-color: var(--warn); }
+  .chip.closed, .chip.canceled, .chip.needs_attention { color: var(--bad); border-color: var(--bad); }
+  button, select { font: inherit; border-radius: 8px; border: 1px solid var(--line);
+                   background: var(--panel); color: var(--ink); padding: 6px 12px; cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+         height: calc(100% - 58px); }
+  section { display: flex; flex-direction: column; min-height: 0; }
+  .chat { border-right: 1px solid var(--line); }
+  .pane-title { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+                padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  #messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 85%; padding: 9px 12px; border-radius: 12px; white-space: pre-wrap;
+         overflow-wrap: anywhere; }
+  .msg.me { align-self: flex-end; background: var(--me); color: var(--me-ink); border-bottom-right-radius: 4px; }
+  .msg.bot { align-self: flex-start; background: var(--agent); border-bottom-left-radius: 4px; }
+  .msg.bot.typing { color: var(--muted); font-style: italic; }
+  form { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--panel); }
+  form input { flex: 1; min-width: 0; font: inherit; padding: 9px 12px; border-radius: 8px;
+               border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .hints { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 16px 10px; background: var(--panel); }
+  .hints button { font-size: 12px; padding: 3px 9px; color: var(--muted); }
+  #traffic { flex: 1; overflow-y: auto; padding: 12px 16px; font-size: 13px; }
+  .ev { border-left: 3px solid var(--line); padding: 4px 0 4px 10px; margin-bottom: 10px; }
+  .ev .head { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .ev.req { border-color: var(--req); } .ev.req .dir { color: var(--req); }
+  .ev.resp { border-color: var(--resp); } .ev.resp .dir { color: var(--resp); }
+  .ev .body { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 2px; }
+  .ev pre { font-family: var(--mono); font-size: 11px; background: var(--bg); padding: 6px 8px;
+            border-radius: 6px; overflow-x: auto; margin: 4px 0 0; }
+  .state { font-weight: 600; }
+  .state.completed { color: var(--ok); } .state.input-required { color: var(--warn); }
+  .state.failed, .state.canceled { color: var(--bad); }
+  #approval { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px;
+              border-top: 1px solid var(--warn); font-size: 13px; }
+  #approval[hidden] { display: none; }
+  #approvalText { flex: 1 1 100%; } #approverCode { flex: 1; min-width: 0; }
+  #outage { padding: 10px 16px; font-size: 14px; border-bottom: 1px solid var(--warn); color: var(--warn); }
+  #outage[hidden] { display: none; }
+  .empty { color: var(--muted); font-size: 13px; }
+  @media (max-width: 760px) {
+    main { grid-template-columns: 1fr; grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); height: auto; min-height: calc(100% - 58px); }
+    .chat { border-right: 0; border-bottom: 1px solid var(--line); min-height: 60vh; }
+    #traffic { max-height: 40vh; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>✈ Agent-to-Agent Travel</h1>
+  <span class="chip" id="trip">no trip</span>
+  <span class="chip" id="outcome">–</span>
+  <select id="mode" title="Orchestrator">
+    <option value="rules">Rule-based orchestrator</option>
+    <option value="claude">Claude orchestrator</option>
+  </select>
+  <button id="newBtn">New trip</button>
+  <button id="cancelBtn">Cancel trip</button>
+</header>
+<main>
+  <section class="chat">
+    <div class="pane-title">You ↔ Travel Agent (Temporal workflow updates)</div>
+    <div id="outage" role="status" hidden></div>
+    <div id="messages"></div>
+    <div class="hints" id="hints"></div>
+    <form id="approval" hidden>
+      <span id="approvalText"></span>
+      <input id="approverCode" type="password" placeholder="Approver code" autocomplete="off" aria-label="Approver code">
+      <button class="primary" value="yes">Approve</button>
+      <button value="no">Reject</button>
+    </form>
+    <form id="form" autocomplete="off">
+      <input id="input" placeholder="e.g. Fly me from New York to Paris on Dec 15 for 2 people, plus a hotel" maxlength="2000">
+      <button class="primary" id="sendBtn">Send</button>
+    </form>
+  </section>
+  <section>
+    <div class="pane-title">Agent ↔ Agent traffic (A2A, live)</div>
+    <div id="traffic"><div class="empty">A2A messages between the Travel Agent and the specialists appear here while a turn runs.</div></div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const HINTS = ["Fly from New York to Paris on December 15 for 2 people, and a hotel too",
+               "the cheapest", "How much luggage can I check in?", "Ada Lovelace", "4 nights",
+               "option 2", "What should I see there?", "/status"];
+const seen = new Set();     // ids of events already shown, from the log or live
+let approvals = false, waiting = null;
+let tripId = null, source = null, typing = null, busy = false;
+
+function addMsg(who, text) {
+  const d = document.createElement("div");
+  d.className = "msg " + who;
+  d.textContent = text;
+  $("messages").appendChild(d);
+  $("messages").scrollTop = $("messages").scrollHeight;
+  return d;
+}
+
+function addEvent(e) {
+  if (!["a2a_request", "a2a_response"].includes(e.type)) return;
+  const box = $("traffic");
+  if (box.querySelector(".empty")) box.innerHTML = "";
+  const d = document.createElement("div");
+  const req = e.type === "a2a_request";
+  d.className = "ev " + (req ? "req" : "resp");
+  const head = document.createElement("div");
+  head.className = "head";
+  head.innerHTML = `<span class="dir">${req ? "→ SendMessage" : "← task"}</span> `;
+  head.append(`${e.from} → ${e.to}  [${e.task_id || "new task"}] `);
+  if (!req) {
+    const s = document.createElement("span");
+    // TASK_STATE_INPUT_REQUIRED -> class "input-required"
+    s.className = "state " + String(e.state).replace(/^TASK_STATE_/, "").toLowerCase().replace(/_/g, "-");
+    s.textContent = e.state; head.append(s);
+  }
+  d.appendChild(head);
+  if (e.text) { const b = document.createElement("div"); b.className = "body"; b.textContent = e.text; d.appendChild(b); }
+  const extra = req ? e.data : e.artifacts;
+  if (extra) { const p = document.createElement("pre"); p.textContent = (req ? "data " : "artifacts ") + JSON.stringify(extra, null, 1); d.appendChild(p); }
+  box.appendChild(d);
+  box.scrollTop = box.scrollHeight;
+}
+
+/* Is there something that can't be booked at the moment? The page stays, and goes on by itself. */
+let healthTimer = null;
+async function checkHealth() {
+  clearTimeout(healthTimer);
+  let h;
+  try { h = await api("/api/health"); }
+  catch { h = { ok: false, message: "No connection to the travel service. This page tries again by itself." }; }
+  const back = h.ok && !$("outage").hidden;
+  $("outage").textContent = h.message; $("outage").hidden = h.ok;
+  healthTimer = setTimeout(checkHealth, h.ok ? 15000 : 3000);
+  if (h.ok && !tripId && !opening) await openTrip();
+  else if (back && tripId) api(`/api/trips/${tripId}`).then(setStatus).catch(() => {});
+}
+
+let undoTimer = null;
+/* The rollback goes on after the reply, so look now and then until it is finished. */
+function watchUndo(id) {
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(async () => {
+    if (id !== tripId) return;
+    try {
+      const st = await api(`/api/trips/${id}`);
+      if (id !== tripId) return;
+      if (st.outcome !== "compensating") {
+        addMsg("bot", (st.outcome === "needs_attention" ? "Something could not be undone:" : "Everything is undone:")
+          + "\n  " + st.notes.join("\n  "));
+      }
+      setStatus(st);
+    } catch { watchUndo(id); }
+  }, 3000);
+}
+
+function setStatus(st) {
+  const c = $("outcome");
+  c.textContent = st.outcome.replace("_", " ") + (st.hold && st.hold.waiting ? " · waiting for the hotel agent"
+    : st.phase ? " · " + st.phase : "");
+  if (st.outcome === "compensating") watchUndo(tripId);
+  c.className = "chip " + st.outcome;
+  const closed = st.outcome !== "open";
+  $("cancelBtn").disabled = closed;
+  $("input").disabled = $("sendBtn").disabled = closed;
+  waiting = closed ? null : st.pending_approval;
+  $("approval").hidden = !waiting;
+  if (waiting) $("approvalText").textContent = `Waiting for approval, $${waiting.amount.toFixed(2)}: ${waiting.description}` +
+    (approvals ? "" : " (no approvers are set up in the web app; use: python main.py temporal-approve)");
+  $("approverCode").hidden = !approvals;
+  $("messages").scrollTop = $("messages").scrollHeight;     // the bar must not hide the last message
+  for (const b of $("approval").querySelectorAll("button")) b.hidden = !approvals;
+  if (st.usage) c.title = `${st.usage.tokens} tokens, $${st.usage.cost_usd.toFixed(4)} · trace ${st.trace_id}`;
+}
+
+// Help Desk progress: a status per step, then the answer as it is written. The POST's reply
+// replaces all of it. With the Claude orchestrator the answer is only input for Claude's own
+// reply, so just the status is shown, and only until Claude's text starts.
+const STEPS = { retrieve: "Searching the help guide…", generate: "Writing the answer…",
+                quote: "Quoting the help guide…" };
+let helpRun = null, helpSeq = 0, llmTurn = false;
+
+function showStatus(text) {
+  typing.classList.add("typing");
+  typing.textContent = text;
+}
+
+function onHelp(e) {
+  const waiting = typing.classList.contains("typing");
+  if (llmTurn && !waiting) return;
+  if (e.type === "help_step") { helpRun = null; showStatus(STEPS[e.step] || "working…"); }
+  if (e.type === "help_sources" && e.sources.length)
+    showStatus("Found: " + [...new Set(e.sources.map((s) => `${s.title} > ${s.section}`))].slice(0, 2).join("; ") + "…");
+  if (e.type === "help_token" && !llmTurn) {
+    if (e.seq === 0) { helpRun = e.run; helpSeq = 0; typing.classList.remove("typing"); typing.textContent = ""; }
+    if (e.run !== helpRun || e.seq !== helpSeq) return;   // a piece is missing: wait for the reply
+    helpSeq++;
+    typing.textContent += e.text;
+  }
+  $("messages").scrollTop = $("messages").scrollHeight;
+}
+
+function listen(id) {
+  if (source) source.close();
+  source = new EventSource(`/api/trips/${id}/events`);
+  source.onerror = () => {      // the browser comes back by itself, but not after an error page
+    if (source.readyState === EventSource.CLOSED && tripId === id) setTimeout(() => { if (tripId === id) listen(id); }, 3000);
+  };
+  source.onmessage = (m) => {
+    const e = JSON.parse(m.data);
+    if (e.id) { if (seen.has(e.id)) return; seen.add(e.id); }
+    if (e.type === "decision") {        // made here or by someone else
+      addMsg("bot", `(${e.approved ? "Approved" : "Rejected"} by ${e.by})\n${e.text}`);
+      api(`/api/trips/${id}`).then(setStatus);
+    }
+    if (e.type === "notice") {
+      addMsg("bot", e.text);
+      api(`/api/trips/${id}`).then(setStatus).catch(() => {});
+    }
+    if (e.type === "llm_start") llmTurn = true;
+    if (String(e.type).startsWith("help_") && typing) onHelp(e);
+    if (e.type === "llm_start" && typing && typing.classList.contains("typing")) typing.textContent = "";
+    if (e.type === "llm_delta" && typing) {
+      if (typing.classList.contains("typing")) { typing.classList.remove("typing"); typing.textContent = ""; }
+      typing.textContent += e.text;
+      $("messages").scrollTop = $("messages").scrollHeight;
+    }
+    addEvent(e);
+  };
+}
+
+async function api(path, body) {
+  const r = await fetch(path, { method: body === undefined ? "GET" : "POST",
+    headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.detail || r.statusText), { status: r.status });
+  return j;
+}
+
+const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+/* If the answer gets lost, ask again with the same id: the trip then returns its first reply
+   instead of treating it as a second message. */
+async function post(text, id) {
+  for (const wait of [1000, 3000, 0]) {
+    try { return await api(`/api/trips/${tripId}/messages`, { text, message_id: id }); }
+    catch (err) {
+      // 503 is the server's own word that it can't work now: say so at once
+      if (!wait || (err.status && ![502, 504].includes(err.status))) throw err;
+      await pause(wait);
+    }
+  }
+}
+
+async function newTrip() {
+  $("messages").innerHTML = "";
+  $("traffic").innerHTML = '<div class="empty">A2A messages between the Travel Agent and the specialists appear here while a turn runs.</div>';
+  try {
+    const t = await api("/api/trips", { orchestrator: $("mode").value });
+    tripId = t.trip_id;
+  } catch (err) {
+    tripId = null; $("trip").textContent = "no trip";
+    addMsg("bot", "I can't start a trip right now. I'll do it as soon as it is possible again.");
+    checkHealth(); return;
+  }
+  location.hash = "trip=" + tripId;
+  $("trip").textContent = tripId;
+  listen(tripId);
+  setStatus(await api(`/api/trips/${tripId}`));
+  addMsg("bot", "Hi! I'm the Travel Agent. Tell me where you'd like to fly — I'll coordinate the Flight and Hotel agents for you.");
+}
+
+async function resume(id) {
+  try {
+    const st = await api(`/api/trips/${id}`); tripId = id; $("trip").textContent = id; setStatus(st);
+    const t = await api(`/api/trips/${id}/transcript`);
+    for (const e of t.events) {
+      if (e.id && seen.has(e.id)) continue;       // a message that was sent twice
+      if (e.type === "user") addMsg("me", e.text);
+      else if (e.type === "reply" || e.type === "notice") addMsg("bot", e.text);
+      else if (e.type === "decision") addMsg("bot", `(${e.approved ? "Approved" : "Rejected"} by ${e.by})\n${e.text}`);
+      addEvent(e);
+      if (e.id) seen.add(e.id);
+    }
+    addMsg("bot", `Resumed trip ${id}: ${st.turns} turn(s) so far, phase "${st.phase}". ` +
+                  "The trip state lives in Temporal, so it survives page reloads and server restarts" +
+                  (t.events.length ? "." : " (earlier messages were shown by a previous server process)."));
+    listen(id);   // events it has already shown are skipped by id
+    return true;
+  } catch (err) {
+    if (err.status === 404) return false;       // unknown: start a new one
+    tripId = null; throw err;                   // out of reach: keep it and try again later
+  }
+}
+
+async function send(text, id) {
+  if (!tripId || busy || !text.trim()) return;
+  if (text.trim() === "/status") { addMsg("bot", JSON.stringify(await api(`/api/trips/${tripId}`), null, 2)); return; }
+  busy = true; $("sendBtn").disabled = true;
+  if (!id) { id = newId(); addMsg("me", text); }
+  typing = addMsg("bot typing", "working…");
+  helpRun = null; llmTurn = false;
+  try {
+    const r = await post(text, id);
+    typing.classList.remove("typing"); typing.textContent = r.reply;
+    setStatus(r.status);
+  } catch (err) {
+    typing.classList.remove("typing");
+    checkHealth();
+    if (err.status && err.status !== 503) typing.textContent = "⚠ " + err.message;
+    else {
+      const again = document.createElement("button");
+      again.type = "button"; again.textContent = "Send again";
+      again.onclick = () => { if (!busy) { again.closest(".msg").remove(); send(text, id); } };
+      typing.replaceChildren(err.status ? `⚠ ${err.message} ` :
+        "⚠ No connection, so I don't know whether this message arrived. ", again);
+    }
+  }
+  typing = null; busy = false;
+  if ($("outcome").className.includes("open")) $("sendBtn").disabled = false;
+  $("input").focus();
+}
+
+$("form").onsubmit = (ev) => { ev.preventDefault(); const t = $("input").value; $("input").value = ""; send(t); };
+$("approval").onsubmit = async (ev) => {
+  ev.preventDefault();
+  if (!waiting) return;
+  const approved = ev.submitter.value === "yes";
+  try {
+    const r = await fetch(`/api/trips/${tripId}/decision`, { method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + $("approverCode").value },
+      body: JSON.stringify({ request_id: waiting.request_id, approved }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.detail);
+    $("approverCode").value = "";
+    setStatus(j.status);                // the message itself arrives as a live event
+  } catch (err) { addMsg("bot", "⚠ " + err.message); }
+};
+$("newBtn").onclick = newTrip;
+$("cancelBtn").onclick = async () => {
+  if (!tripId) return;
+  try {
+    const r = await api(`/api/trips/${tripId}/cancel`, {});
+    addMsg("bot", r.reply); setStatus(r.status);
+  } catch (err) { addMsg("bot", "⚠ " + err.message); checkHealth(); }
+};
+for (const h of HINTS) {
+  const b = document.createElement("button"); b.type = "button"; b.textContent = h;
+  b.onclick = () => send(h); $("hints").appendChild(b);
+}
+
+/* Go on with the trip in the address, or start one. */
+let opening = false;
+async function openTrip() {
+  opening = true;
+  const m = location.hash.match(/trip=([\w-]+)/);
+  try {
+    if (m) $("messages").innerHTML = "";
+    if (!(m && await resume(m[1]))) await newTrip();
+  } catch { if (!$("messages").children.length) addMsg("bot", "I can't open your trip right now. It is saved, and I'll open it as soon as possible."); }
+  finally { opening = false; }
+}
+
+(async () => {
+  const cfg = await api("/api/config");
+  $("mode").value = cfg.orchestrator;
+  approvals = cfg.approvals;
+  if (!cfg.claude_available) $("mode").querySelector('[value="claude"]').disabled = true;
+  await openTrip();
+  checkHealth();
+})();
+</script>
+</body>
+</html>

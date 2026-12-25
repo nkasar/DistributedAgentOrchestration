@@ -1,0 +1,44 @@
+{
+  "description": "A baggage question goes to the Help Desk and the booking then goes on where it was.",
+  "setup": {
+    "help": true
+  },
+  "turns": [
+    {
+      "user": "I need to fly from New York to Paris on 2031-12-15 for 2 people"
+    },
+    {
+      "user": "How many checked bags are included in economy?"
+    },
+    {
+      "user": "The cheapest one, please."
+    },
+    {
+      "user": "Ada Lovelace"
+    },
+    {
+      "user": "no thanks"
+    }
+  ],
+  "expect": {
+    "outcome": "completed",
+    "confirmed": [
+      {
+        "type": "flight",
+        "flight_id": "CO792",
+        "destination": "Paris",
+        "passengers": 2,
+        "passenger_name": "Ada Lovelace"
+      }
+    ],
+    "replies": {
+      "2": "23 kg"
+    },
+    "path": [
+      "flight",
+      "help",
+      "flight",
+      "flight"
+    ]
+  }
+}

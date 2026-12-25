@@ -1,0 +1,21 @@
+# Added for tests/failover/test_alerts.py: the hotel agents are reached through a proxy that can
+# slow down, lose or cut the connection, and the alert rules wait seconds instead of minutes.
+services:
+  proxy:
+    image: ghcr.io/shopify/toxiproxy:2.13.0
+    command: ["-host=0.0.0.0", "-config=/proxy.json"]
+    ports: ["127.0.0.1::8474"]
+    volumes: ["${A2A_TEST_PROXY:?}:/proxy.json:ro"]
+    mem_limit: 128m
+  worker:
+    command: ["python", "main.py", "--quiet", "temporal-worker", "--address", "temporal:7233",
+              "--flight-url", "http://flight:8001", "--hotel-url", "http://proxy:8001",
+              "--help-url", "http://help:8001",
+              "--events-url", "http://web:8000/internal/events"]
+    depends_on: {proxy: {condition: service_started}}
+  web:
+    environment: {A2A_ROLLBACK_SECONDS: "60", A2A_CALL_TIMEOUT_SECONDS: "10"}
+  prometheus:
+    volumes: !override ["${A2A_TEST_MONITORING:?}:/etc/prometheus:ro", "prometheus:/prometheus"]
+  alertmanager:
+    volumes: !override ["${A2A_TEST_MONITORING:?}:/etc/alertmanager:ro"]

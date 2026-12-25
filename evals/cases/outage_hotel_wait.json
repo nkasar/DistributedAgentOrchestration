@@ -1,0 +1,67 @@
+{
+  "description": "The Hotel Agent is down, the traveller waits, and the trip goes on by itself when it is back.",
+  "setup": {
+    "down": [
+      "hotel"
+    ]
+  },
+  "turns": [
+    {
+      "user": "Fly from New York to Paris on 2031-12-15 for 2 people, and a hotel there too"
+    },
+    {
+      "user": "cheapest"
+    },
+    {
+      "user": "Ada Lovelace"
+    },
+    {
+      "user": "1"
+    },
+    {
+      "repair": [
+        "hotel"
+      ]
+    },
+    {
+      "wait_for": "is back"
+    },
+    {
+      "user": "4 nights"
+    },
+    {
+      "user": "option 2"
+    }
+  ],
+  "expect": {
+    "outcome": "completed",
+    "confirmed": [
+      {
+        "type": "flight",
+        "flight_id": "CO792",
+        "passengers": 2,
+        "passenger_name": "Ada Lovelace"
+      },
+      {
+        "type": "hotel",
+        "nights": 4,
+        "guests": 2
+      }
+    ],
+    "replies": {
+      "3": "Keep the flight and wait",
+      "4": "I'm keeping flight",
+      "5": "How many nights",
+      "7": "Your itinerary"
+    },
+    "path": [
+      "flight",
+      "flight",
+      "flight",
+      "hotel:down",
+      "hotel",
+      "hotel",
+      "hotel"
+    ]
+  }
+}

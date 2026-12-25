@@ -1,0 +1,47 @@
+{
+  "description": "The Help Desk is down: a short apology, and the booking goes on.",
+  "setup": {
+    "help": true,
+    "down": [
+      "help"
+    ]
+  },
+  "turns": [
+    {
+      "user": "Fly from New York to Paris on 2031-12-15 for 2 people"
+    },
+    {
+      "user": "How much luggage can I check in?"
+    },
+    {
+      "user": "cheapest"
+    },
+    {
+      "user": "Ada Lovelace"
+    },
+    {
+      "user": "no"
+    }
+  ],
+  "expect": {
+    "outcome": "completed",
+    "confirmed": [
+      {
+        "type": "flight",
+        "flight_id": "CO792",
+        "passengers": 2,
+        "passenger_name": "Ada Lovelace"
+      }
+    ],
+    "replies": {
+      "2": "can't answer travel questions",
+      "4": "Booked!"
+    },
+    "path": [
+      "flight",
+      "help:down",
+      "flight",
+      "flight"
+    ]
+  }
+}

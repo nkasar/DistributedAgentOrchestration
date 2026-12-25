@@ -1,0 +1,49 @@
+{
+  "description": "The flight is booked but the reply is lost, and the traveller asks again: one flight, not two.",
+  "setup": {
+    "lost_replies": {
+      "flight": {
+        "to": "Ada Lovelace",
+        "times": 2
+      }
+    }
+  },
+  "turns": [
+    {
+      "user": "Fly from New York to Paris on 2031-12-15 for 2 people"
+    },
+    {
+      "user": "cheapest"
+    },
+    {
+      "user": "Ada Lovelace"
+    },
+    {
+      "user": "Fly from New York to Paris on 2031-12-15 for 2 people"
+    },
+    {
+      "user": "no"
+    }
+  ],
+  "expect": {
+    "outcome": "completed",
+    "confirmed": [
+      {
+        "type": "flight",
+        "flight_id": "CO792",
+        "passenger_name": "Ada Lovelace"
+      }
+    ],
+    "replies": {
+      "3": "can't tell",
+      "4": "did go through"
+    },
+    "path": [
+      "flight",
+      "flight",
+      "flight",
+      "flight",
+      "flight:settle"
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "description": "Canceling before the flight is booked also closes the early hotel request.",
+  "setup": {
+    "parallel_search": true
+  },
+  "turns": [
+    {
+      "user": "Fly from New York to Paris on 2031-12-15 for 2 people, and I need a hotel there too for 4 nights."
+    },
+    {
+      "cancel_trip": true
+    }
+  ],
+  "expect": {
+    "outcome": "canceled",
+    "path": [
+      [
+        "flight",
+        "hotel"
+      ],
+      [
+        "flight:cancel_task",
+        "hotel:cancel_task"
+      ]
+    ]
+  }
+}

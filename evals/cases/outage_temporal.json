@@ -1,0 +1,45 @@
+{
+  "description": "Temporal is down: the page still loads and says that nothing can be booked.",
+  "setup": {
+    "down": [
+      "temporal"
+    ]
+  },
+  "turns": [
+    {
+      "get": "/"
+    },
+    {
+      "get": "/healthz"
+    },
+    {
+      "get": "/api/health"
+    },
+    {
+      "post": "/api/trips"
+    },
+    {
+      "post": "/api/trips/web-1/messages"
+    },
+    {
+      "get": "/api/trips/web-1"
+    }
+  ],
+  "expect": {
+    "outcome": "unavailable",
+    "replies": {
+      "1": "Agent-to-Agent Travel",
+      "3": "nothing new can be booked",
+      "4": "nothing new can be booked",
+      "5": "Your trip is saved"
+    },
+    "path": [
+      "GET /: 200",
+      "GET /healthz: 200",
+      "GET /api/health: 200",
+      "POST /api/trips: 503",
+      "POST /api/trips/web-1/messages: 503",
+      "GET /api/trips/web-1: 503"
+    ]
+  }
+}

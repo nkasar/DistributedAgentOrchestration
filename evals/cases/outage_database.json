@@ -1,0 +1,53 @@
+{
+  "description": "The agents' database goes down before the booking: nothing is booked, and \"try again\" books once.",
+  "turns": [
+    {
+      "user": "Fly from New York to Paris on 2031-12-15 for 2 people"
+    },
+    {
+      "user": "cheapest"
+    },
+    {
+      "break": [
+        "database"
+      ]
+    },
+    {
+      "user": "Ada Lovelace"
+    },
+    {
+      "repair": [
+        "database"
+      ]
+    },
+    {
+      "user": "try again"
+    },
+    {
+      "user": "no"
+    }
+  ],
+  "expect": {
+    "outcome": "completed",
+    "confirmed": [
+      {
+        "type": "flight",
+        "flight_id": "CO792",
+        "passengers": 2,
+        "passenger_name": "Ada Lovelace"
+      }
+    ],
+    "replies": {
+      "3": "is unavailable right now",
+      "4": "Booked!"
+    },
+    "path": [
+      "flight",
+      "flight",
+      "flight",
+      "flight",
+      "flight:settle",
+      "flight"
+    ]
+  }
+}

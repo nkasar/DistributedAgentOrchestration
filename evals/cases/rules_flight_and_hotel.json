@@ -1,0 +1,52 @@
+{
+  "description": "The whole happy path: flight, then hotel in the same city.",
+  "turns": [
+    {
+      "user": "Hi! I need to fly from New York to Paris on 2031-12-15 for 2 people, and I'll need a hotel there too."
+    },
+    {
+      "user": "The cheapest one, please."
+    },
+    {
+      "user": "Ada Lovelace"
+    },
+    {
+      "user": "4 nights"
+    },
+    {
+      "user": "Option 2"
+    }
+  ],
+  "expect": {
+    "outcome": "completed",
+    "confirmed": [
+      {
+        "type": "flight",
+        "flight_id": "CO792",
+        "destination": "Paris",
+        "passengers": 2,
+        "passenger_name": "Ada Lovelace"
+      },
+      {
+        "type": "hotel",
+        "hotel_id": "HPAR1",
+        "check_in": "2031-12-15",
+        "nights": 4,
+        "guests": 2,
+        "guest_name": "Ada Lovelace"
+      }
+    ],
+    "replies": {
+      "1": "1.",
+      "5": "Your itinerary"
+    },
+    "path": [
+      "flight",
+      "flight",
+      "flight",
+      "hotel",
+      "hotel",
+      "hotel"
+    ]
+  }
+}

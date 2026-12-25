@@ -1,0 +1,43 @@
+{
+  "description": "The Hotel Agent is down and the traveller wants only the flight: it stays, and nothing is canceled.",
+  "setup": {
+    "down": [
+      "hotel"
+    ]
+  },
+  "turns": [
+    {
+      "user": "Fly from New York to Paris on 2031-12-15 for 2 people, and a hotel there too"
+    },
+    {
+      "user": "cheapest"
+    },
+    {
+      "user": "Ada Lovelace"
+    },
+    {
+      "user": "Only the flight, please"
+    }
+  ],
+  "expect": {
+    "outcome": "completed",
+    "confirmed": [
+      {
+        "type": "flight",
+        "flight_id": "CO792",
+        "passengers": 2,
+        "passenger_name": "Ada Lovelace"
+      }
+    ],
+    "replies": {
+      "3": "Keep only the flight",
+      "4": "you keep the flight"
+    },
+    "path": [
+      "flight",
+      "flight",
+      "flight",
+      "hotel:down"
+    ]
+  }
+}

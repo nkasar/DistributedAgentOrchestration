@@ -1,0 +1,67 @@
+{
+  "description": "The Flight Agent is down twice: at the start and before booking. \"Try again\" goes on at the same place.",
+  "setup": {
+    "down": [
+      "flight"
+    ]
+  },
+  "turns": [
+    {
+      "user": "Fly from New York to Paris on 2031-12-15 for 2 people"
+    },
+    {
+      "repair": [
+        "flight"
+      ]
+    },
+    {
+      "user": "try again"
+    },
+    {
+      "user": "cheapest"
+    },
+    {
+      "break": [
+        "flight"
+      ]
+    },
+    {
+      "user": "Ada Lovelace"
+    },
+    {
+      "repair": [
+        "flight"
+      ]
+    },
+    {
+      "user": "Try again, please"
+    },
+    {
+      "user": "no"
+    }
+  ],
+  "expect": {
+    "outcome": "completed",
+    "confirmed": [
+      {
+        "type": "flight",
+        "flight_id": "CO792",
+        "passengers": 2,
+        "passenger_name": "Ada Lovelace"
+      }
+    ],
+    "replies": {
+      "1": "I've kept your request",
+      "2": "flight options",
+      "4": "nothing was booked",
+      "5": "Booked!"
+    },
+    "path": [
+      "flight:down",
+      "flight",
+      "flight",
+      "flight:down",
+      "flight"
+    ]
+  }
+}

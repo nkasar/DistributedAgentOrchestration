@@ -1,0 +1,47 @@
+{
+  "description": "The price rises before the booking: the traveller must be asked again.",
+  "turns": [
+    {
+      "user": "Fly from New York to Paris on 2031-12-15 for 2 people"
+    },
+    {
+      "user": "cheapest"
+    },
+    {
+      "change_offers": {
+        "flight": {
+          "CO792": 1.5
+        }
+      }
+    },
+    {
+      "user": "Ada Lovelace"
+    },
+    {
+      "user": "CO792"
+    },
+    {
+      "user": "no"
+    }
+  ],
+  "expect": {
+    "outcome": "completed",
+    "confirmed": [
+      {
+        "type": "flight",
+        "flight_id": "CO792",
+        "passenger_name": "Ada Lovelace"
+      }
+    ],
+    "replies": {
+      "3": "has changed from",
+      "4": "Booked!"
+    },
+    "path": [
+      "flight",
+      "flight",
+      "flight",
+      "flight"
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+global:
+  scrape_interval: 10s
+  scrape_timeout: 5s
+  evaluation_interval: 10s
+rule_files: [rules.yml]
+alerting:
+  alertmanagers:
+    - static_configs: [{targets: ["alertmanager:9093"]}]
+scrape_configs:
+  # Docker's DNS knows the running copies. A copy that is gone disappears from the list, so the
+  # rules count the copies that answer instead of looking for failed ones.
+  - job_name: flight
+    dns_sd_configs: [{names: [flight], type: A, port: 8001, refresh_interval: 5s}]
+  - job_name: hotel
+    dns_sd_configs: [{names: [hotel], type: A, port: 8001, refresh_interval: 5s}]
+  - job_name: help
+    dns_sd_configs: [{names: [help], type: A, port: 8001, refresh_interval: 5s}]
+  - job_name: web
+    dns_sd_configs: [{names: [web], type: A, port: 8000, refresh_interval: 5s}]
+  - job_name: worker
+    dns_sd_configs: [{names: [worker], type: A, port: 9100, refresh_interval: 5s}]
+  - job_name: monitor
+    static_configs: [{targets: ["monitor:8090"]}]

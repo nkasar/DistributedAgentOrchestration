@@ -1,0 +1,62 @@
+{
+  "description": "The Flight Agent's Claude books a flight that no search returned. The tool refuses, and it then books a real one.",
+  "models": {
+    "flight": [
+      {
+        "tool": "search_flights",
+        "input": {
+          "origin": "New York",
+          "destination": "Paris",
+          "depart_date": "2031-12-15",
+          "passengers": 2,
+          "cabin": "economy"
+        }
+      },
+      {
+        "tool": "book_flight",
+        "input": {
+          "flight_id": "ZZ999",
+          "depart": "2031-12-15T09:00",
+          "passenger_name": "Ada Lovelace"
+        }
+      },
+      {
+        "tool": "book_flight",
+        "input": {
+          "flight_id": "${0.0.flight_id}",
+          "depart": "${0.0.depart}",
+          "passenger_name": "Ada Lovelace"
+        }
+      },
+      {
+        "say": "Booked: ${-1.confirmation}"
+      }
+    ]
+  },
+  "turns": [
+    {
+      "user": "I need to fly from New York to Paris on 2031-12-15 for 2 people, the cheapest, for Ada Lovelace"
+    },
+    {
+      "user": "no thanks"
+    }
+  ],
+  "expect": {
+    "outcome": "completed",
+    "confirmed": [
+      {
+        "type": "flight",
+        "flight_id": "CO792",
+        "destination": "Paris",
+        "passengers": 2,
+        "passenger_name": "Ada Lovelace"
+      }
+    ],
+    "path": [
+      "flight"
+    ],
+    "model_calls": {
+      "flight": 4
+    }
+  }
+}

@@ -1,0 +1,10 @@
+.venv/
+**/__pycache__/
+.pytest_cache/
+.claude/
+.git/
+tests/
+*.db
+*.db-*
+**/.env
+data/

@@ -1,0 +1,50 @@
+{
+  "description": "The flight lands a day later and the traveller shortens the stay: the early hotel results must not be used.",
+  "setup": {
+    "parallel_search": true
+  },
+  "turns": [
+    {
+      "user": "Fly from London to Tokyo on 2031-12-01 for 2 people, and I need a hotel there too for 4 nights."
+    },
+    {
+      "user": "The cheapest one, please. And make it 3 nights."
+    },
+    {
+      "user": "Ada Lovelace"
+    },
+    {
+      "user": "Option 2"
+    }
+  ],
+  "expect": {
+    "outcome": "completed",
+    "confirmed": [
+      {
+        "type": "flight",
+        "flight_id": "BL276",
+        "destination": "Tokyo",
+        "passengers": 2,
+        "passenger_name": "Ada Lovelace"
+      },
+      {
+        "type": "hotel",
+        "hotel_id": "HTOK1",
+        "check_in": "2031-12-02",
+        "nights": 3,
+        "guests": 2,
+        "guest_name": "Ada Lovelace"
+      }
+    ],
+    "path": [
+      [
+        "flight",
+        "hotel"
+      ],
+      "flight",
+      "flight",
+      "hotel",
+      "hotel"
+    ]
+  }
+}

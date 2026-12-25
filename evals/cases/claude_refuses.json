@@ -1,0 +1,25 @@
+{
+  "description": "The model refuses a request: the traveller hears it and nothing is booked.",
+  "models": {
+    "orchestrator": [
+      {
+        "refuse": true
+      }
+    ]
+  },
+  "turns": [
+    {
+      "user": "Help me with something harmful"
+    }
+  ],
+  "expect": {
+    "outcome": "open",
+    "replies": {
+      "1": "can't help"
+    },
+    "path": [],
+    "model_calls": {
+      "orchestrator": 1
+    }
+  }
+}

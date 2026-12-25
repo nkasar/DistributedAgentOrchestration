@@ -1,0 +1,84 @@
+{
+  "description": "After a person approves, Claude is told and starts the hotel by itself.",
+  "setup": {
+    "approval_over_usd": 460
+  },
+  "models": {
+    "orchestrator": [
+      {
+        "tool": "send_to_agent",
+        "input": {
+          "agent": "flight",
+          "message": "Hi! I need to fly from New York to Paris on 2031-12-15 for 2 people, and I'll need a hotel there too. The cheapest, for Ada Lovelace."
+        }
+      },
+      {
+        "tool": "send_to_agent",
+        "input": {
+          "agent": "flight",
+          "message": "1"
+        }
+      },
+      {
+        "tool": "send_to_agent",
+        "input": {
+          "agent": "flight",
+          "message": "Ada Lovelace"
+        }
+      },
+      {
+        "say": "${-1.reply}"
+      },
+      {
+        "tool": "send_to_agent",
+        "input": {
+          "agent": "hotel",
+          "message": "Hotel in Paris",
+          "data": {
+            "city": "Paris",
+            "check_in": "2031-12-15",
+            "guests": 2,
+            "guest_name": "Ada Lovelace"
+          }
+        }
+      },
+      {
+        "say": "Your flight was approved and booked. ${-1.reply}"
+      }
+    ]
+  },
+  "turns": [
+    {
+      "user": "Hi! I need to fly from New York to Paris on 2031-12-15 for 2 people, and I'll need a hotel there too. The cheapest, for Ada Lovelace."
+    },
+    {
+      "approve": true
+    }
+  ],
+  "expect": {
+    "outcome": "open",
+    "confirmed": [
+      {
+        "type": "flight",
+        "flight_id": "CO792",
+        "destination": "Paris",
+        "passengers": 2,
+        "passenger_name": "Ada Lovelace"
+      }
+    ],
+    "replies": {
+      "1": "has to approve",
+      "2": "nights"
+    },
+    "path": [
+      "flight",
+      "flight",
+      "flight",
+      "flight:decide_booking",
+      "hotel"
+    ],
+    "model_calls": {
+      "orchestrator": 6
+    }
+  }
+}

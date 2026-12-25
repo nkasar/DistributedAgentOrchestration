@@ -1,0 +1,1 @@
+[{"name": "hotel", "listen": "0.0.0.0:8001", "upstream": "hotel:8001", "enabled": true}]

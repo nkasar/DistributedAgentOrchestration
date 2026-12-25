@@ -1,0 +1,37 @@
+{
+  "description": "The traveller says no to a hotel, so the Hotel Agent is never called.",
+  "turns": [
+    {
+      "user": "I need to fly from New York to Paris on 2031-12-15 for 2 people"
+    },
+    {
+      "user": "option 1"
+    },
+    {
+      "user": "Ada Lovelace"
+    },
+    {
+      "user": "no thanks"
+    }
+  ],
+  "expect": {
+    "outcome": "completed",
+    "confirmed": [
+      {
+        "type": "flight",
+        "flight_id": "CO792",
+        "destination": "Paris",
+        "passengers": 2,
+        "passenger_name": "Ada Lovelace"
+      }
+    ],
+    "replies": {
+      "3": "hotel"
+    },
+    "path": [
+      "flight",
+      "flight",
+      "flight"
+    ]
+  }
+}

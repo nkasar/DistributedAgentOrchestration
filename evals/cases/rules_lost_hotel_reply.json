@@ -1,0 +1,53 @@
+{
+  "description": "The hotel is booked but the reply is lost: the trip asks the agent, finds the booking and completes.",
+  "setup": {
+    "lost_replies": {
+      "hotel": {
+        "to": "option",
+        "times": 2
+      }
+    }
+  },
+  "turns": [
+    {
+      "user": "Fly from New York to Paris on 2031-12-15 for 2 people, and a hotel there too"
+    },
+    {
+      "user": "cheapest"
+    },
+    {
+      "user": "Ada Lovelace"
+    },
+    {
+      "user": "4 nights"
+    },
+    {
+      "user": "option 1"
+    }
+  ],
+  "expect": {
+    "outcome": "completed",
+    "confirmed": [
+      {
+        "type": "flight",
+        "flight_id": "CO792"
+      },
+      {
+        "type": "hotel"
+      }
+    ],
+    "replies": {
+      "5": "Your itinerary"
+    },
+    "path": [
+      "flight",
+      "flight",
+      "flight",
+      "hotel",
+      "hotel",
+      "hotel",
+      "hotel",
+      "hotel:settle"
+    ]
+  }
+}

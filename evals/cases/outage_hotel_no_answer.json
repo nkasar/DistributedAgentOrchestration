@@ -1,0 +1,45 @@
+{
+  "description": "The Hotel Agent is down and the traveller doesn't answer: the flight is canceled, and a notice says so.",
+  "setup": {
+    "down": [
+      "hotel"
+    ],
+    "idle_seconds": 5
+  },
+  "turns": [
+    {
+      "user": "Fly from New York to Paris on 2031-12-15 for 2 people, and a hotel there too"
+    },
+    {
+      "user": "cheapest"
+    },
+    {
+      "user": "Ada Lovelace"
+    },
+    {
+      "wait_for": "expired"
+    }
+  ],
+  "expect": {
+    "outcome": "expired",
+    "canceled": [
+      {
+        "type": "flight",
+        "flight_id": "CO792",
+        "passengers": 2,
+        "passenger_name": "Ada Lovelace"
+      }
+    ],
+    "replies": {
+      "3": "Without an answer",
+      "4": "Canceled flight booking"
+    },
+    "path": [
+      "flight",
+      "flight",
+      "flight",
+      "hotel:down",
+      "flight:cancel_booking"
+    ]
+  }
+}

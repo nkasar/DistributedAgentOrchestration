@@ -1,0 +1,43 @@
+{
+  "description": "Claude keeps asking the same agent: the step limit stops it, and the traveller gets a real answer.",
+  "models": {
+    "orchestrator": [
+      {
+        "tool": "send_to_agent",
+        "input": {
+          "agent": "flight",
+          "message": "Hello?"
+        },
+        "repeat": 12
+      }
+    ]
+  },
+  "turns": [
+    {
+      "user": "I want to fly somewhere"
+    }
+  ],
+  "expect": {
+    "outcome": "open",
+    "replies": {
+      "1": "try again"
+    },
+    "path": [
+      "flight",
+      "flight",
+      "flight",
+      "flight",
+      "flight",
+      "flight",
+      "flight",
+      "flight",
+      "flight",
+      "flight",
+      "flight",
+      "flight"
+    ],
+    "model_calls": {
+      "orchestrator": 12
+    }
+  }
+}

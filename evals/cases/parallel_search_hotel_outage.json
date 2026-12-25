@@ -1,0 +1,50 @@
+{
+  "description": "The Hotel Agent is down from the start: the flight search is not disturbed, and the flight is canceled when the traveller says so.",
+  "setup": {
+    "parallel_search": true,
+    "down": [
+      "hotel"
+    ]
+  },
+  "turns": [
+    {
+      "user": "Fly from New York to Paris on 2031-12-15 for 2 people, and I need a hotel there too for 4 nights."
+    },
+    {
+      "user": "The cheapest one, please."
+    },
+    {
+      "user": "Ada Lovelace"
+    },
+    {
+      "user": "Cancel everything"
+    }
+  ],
+  "expect": {
+    "outcome": "compensated",
+    "canceled": [
+      {
+        "type": "flight",
+        "flight_id": "CO792",
+        "destination": "Paris",
+        "passengers": 2,
+        "passenger_name": "Ada Lovelace"
+      }
+    ],
+    "replies": {
+      "1": "flight options",
+      "3": "Cancel everything",
+      "4": "Canceled flight booking"
+    },
+    "path": [
+      [
+        "flight",
+        "hotel:down"
+      ],
+      "flight",
+      "flight",
+      "hotel:down",
+      "flight:cancel_booking"
+    ]
+  }
+}

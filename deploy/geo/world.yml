@@ -1,0 +1,47 @@
+# What both regions share, and what neither of them owns: the supplier (an airline and hotel
+# system that belongs to somebody else) and the address that travellers know. See docs/REGIONS.md.
+name: travel-world
+
+services:
+  supplier:
+    image: travel-a2a:distributed
+    init: true
+    restart: unless-stopped
+    command: ["python", "main.py", "supplier", "--host", "0.0.0.0", "--port", "8010", "--data", "/data/supplier.db"]
+    environment:
+      # each region has its own key; the account's own password can change who may book
+      A2A_SUPPLIER_KEYS: "a:${A2A_SUPPLIER_KEY_A:-example-supplier-a},b:${A2A_SUPPLIER_KEY_B:-example-supplier-b}"
+      A2A_SUPPLIER_ADMIN: ${A2A_SUPPLIER_ADMIN:-example-supplier-admin}
+    user: root                     # owns the volume
+    volumes: ["supplier:/data"]
+    networks: [internet]
+    mem_limit: 256m
+    healthcheck:
+      interval: 2s
+      timeout: 3s
+      retries: 40
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8010/healthz"]
+
+  door:                            # http://localhost:8200; stands for DNS or a global load balancer
+    image: nginx:1.30.9
+    restart: unless-stopped
+    command: ["sh", "-c", "[ -s /door/region.conf ] || echo 'set $$region a;' > /door/region.conf; exec nginx -g 'daemon off;'"]
+    ports: ["127.0.0.1:${A2A_GEO_PORTS:-82}00:8000"]
+    volumes:
+      - ./door.conf:/etc/nginx/nginx.conf:ro
+      - door:/door
+    networks: [internet]
+    mem_limit: 128m
+    healthcheck:
+      interval: 2s
+      timeout: 3s
+      retries: 40
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/door"]
+
+networks:
+  # the other network, "...-link", is between the databases of the two regions (region.py makes it)
+  internet: {name: "${A2A_GEO:-travel-geo}-internet"}
+
+volumes:
+  supplier: {}
+  door: {}

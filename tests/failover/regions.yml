@@ -1,0 +1,9 @@
+# Added to each region by test_regions_live.py: one of each service is enough here, so that two regions fit
+# on a laptop; and a port to look into the databases.
+services:
+  flight: {environment: {A2A_APPROVAL_OVER_USD: "0"}, deploy: {replicas: 1}}
+  hotel: {environment: {A2A_APPROVAL_OVER_USD: "0"}, deploy: {replicas: 1}}
+  help: {deploy: {replicas: 1}}
+  web: {deploy: {replicas: 1}}
+  worker: {deploy: {replicas: 1}}
+  temporal: {deploy: {replicas: 1}}

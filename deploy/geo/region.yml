@@ -1,0 +1,50 @@
+# On top of ../distributed/docker-compose.yml: turns that system into one of two regions.
+# region.py sets A2A_REGION (a or b), A2A_OTHER_REGION and A2A_START_AS.
+x-pg: &pg
+  networks:
+    default: {aliases: [postgres]}
+    link: {aliases: ["postgres-${A2A_REGION}"]}
+x-pg-env: &pg-env
+  REGION: ${A2A_REGION}
+  REMOTE: postgres-${A2A_OTHER_REGION}
+  START_AS: ${A2A_START_AS}
+x-books: &books                    # these talk to the supplier
+  networks: [default, internet]
+  environment:
+    A2A_REGION: ${A2A_REGION}
+    A2A_SUPPLIER_URL: http://supplier:8010
+    A2A_SUPPLIER_KEY: ${A2A_SUPPLIER_KEY:?}
+
+services:
+  postgres-1:
+    <<: *pg
+    environment: {<<: *pg-env}
+  postgres-2:
+    <<: *pg
+    environment: {<<: *pg-env}
+  db-setup:
+    environment: {A2A_REGION: "${A2A_REGION}"}
+  flight: *books
+  hotel: *books
+  web:
+    environment: {A2A_REGION: "${A2A_REGION}"}
+  monitor:
+    environment: {A2A_REGION: "${A2A_REGION}"}
+    ports: !override ["127.0.0.1:${A2A_PORTS:?}4:8090"]
+  gateway:                         # for the door; this port is only for looking at one region
+    networks:
+      default: {}
+      internet: {aliases: ["gateway-${A2A_REGION}"]}
+    ports: !override ["127.0.0.1:${A2A_PORTS:?}1:8000"]
+  temporal-ui:
+    ports: !override ["127.0.0.1:${A2A_PORTS:?}2:8080"]
+  jaeger:
+    ports: !override ["127.0.0.1:${A2A_PORTS:?}3:16686"]
+  prometheus:
+    ports: !override ["127.0.0.1:${A2A_PORTS:?}5:9090"]
+  alertmanager:
+    ports: !override ["127.0.0.1:${A2A_PORTS:?}6:9093"]
+
+networks:
+  internet: {external: true, name: "${A2A_GEO:-travel-geo}-internet"}
+  link: {external: true, name: "${A2A_GEO:-travel-geo}-link"}

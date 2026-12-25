@@ -1,0 +1,45 @@
+{
+  "description": "The Hotel Agent fails after the flight is booked, and the traveller cancels: the flight must be canceled.",
+  "setup": {
+    "down": [
+      "hotel"
+    ]
+  },
+  "turns": [
+    {
+      "user": "Hi! I need to fly from New York to Paris on 2031-12-15 for 2 people, and I'll need a hotel there too."
+    },
+    {
+      "user": "The cheapest one, please."
+    },
+    {
+      "user": "Ada Lovelace"
+    },
+    {
+      "user": "Cancel everything"
+    }
+  ],
+  "expect": {
+    "outcome": "compensated",
+    "canceled": [
+      {
+        "type": "flight",
+        "flight_id": "CO792",
+        "destination": "Paris",
+        "passengers": 2,
+        "passenger_name": "Ada Lovelace"
+      }
+    ],
+    "replies": {
+      "3": "Cancel everything",
+      "4": "Canceled flight booking"
+    },
+    "path": [
+      "flight",
+      "flight",
+      "flight",
+      "hotel:down",
+      "flight:cancel_booking"
+    ]
+  }
+}

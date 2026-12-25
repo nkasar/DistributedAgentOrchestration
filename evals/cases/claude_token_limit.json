@@ -1,0 +1,44 @@
+{
+  "description": "At the token limit no further model or agent call is made; the trip can still be canceled.",
+  "setup": {
+    "max_tokens": 2000
+  },
+  "models": {
+    "orchestrator": [
+      {
+        "tool": "send_to_agent",
+        "input": {
+          "agent": "flight",
+          "message": "Hi! I need to fly from New York to Paris on 2031-12-15 for 2 people, and I'll need a hotel there too."
+        }
+      },
+      {
+        "say": "${-1.reply}"
+      }
+    ]
+  },
+  "turns": [
+    {
+      "user": "Hi! I need to fly from New York to Paris on 2031-12-15 for 2 people, and I'll need a hotel there too."
+    },
+    {
+      "user": "The cheapest one, please."
+    },
+    {
+      "cancel_trip": true
+    }
+  ],
+  "expect": {
+    "outcome": "canceled",
+    "replies": {
+      "2": "reached its limit"
+    },
+    "path": [
+      "flight",
+      "flight:cancel_task"
+    ],
+    "model_calls": {
+      "orchestrator": 2
+    }
+  }
+}

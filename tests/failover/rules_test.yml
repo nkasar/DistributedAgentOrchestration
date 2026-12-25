@@ -1,0 +1,108 @@
+# promtool test rules: when exactly the alerts begin, with the times of the real rules.
+rule_files: [/m/rules.yml]
+evaluation_interval: 10s
+tests:
+  - name: healthy
+    interval: 10s
+    input_series:
+      - {series: 'up{job="flight",instance="1"}', values: '1x90'}
+      - {series: 'up{job="flight",instance="2"}', values: '1x90'}
+      - {series: 'up{job="hotel",instance="1"}', values: '1x90'}
+      - {series: 'up{job="hotel",instance="2"}', values: '1x90'}
+      - {series: 'up{job="help",instance="1"}', values: '1x90'}
+      - {series: 'up{job="help",instance="2"}', values: '1x90'}
+      - {series: 'up{job="web",instance="1"}', values: '1x90'}
+      - {series: 'up{job="web",instance="2"}', values: '1x90'}
+      - {series: 'up{job="worker",instance="1"}', values: '1x90'}
+      - {series: 'up{job="worker",instance="2"}', values: '1x90'}
+      - {series: 'up{job="monitor"}', values: '1x90'}
+      - {series: 'travel_breaker_open{agent="hotel"}', values: '0x90'}
+      - {series: 'travel_agent_ready{job="web"}', values: '0x90'}      # not an agent
+      - {series: 'travel_trips_need_person', values: '0x90'}
+      - {series: 'travel_oldest_undo_seconds', values: '0x90'}
+      - {series: 'travel_postgres_synced', values: '1x90'}
+      - {series: 'travel_agent_calls_total{agent="hotel",outcome="ok"}', values: '0+1x90'}
+      - {series: 'travel_agent_calls_total{agent="hotel",outcome="failed"}', values: '0x90'}
+      - {series: 'travel_turns_total{status="503"}', values: '0x90'}
+    alert_rule_test:
+      - {eval_time: 14m, alertname: AgentDown, exp_alerts: []}
+      - {eval_time: 14m, alertname: AgentFailing, exp_alerts: []}
+      - {eval_time: 14m, alertname: AgentNotReady, exp_alerts: []}
+      - {eval_time: 14m, alertname: CopyMissing, exp_alerts: []}
+      - {eval_time: 14m, alertname: NoWorker, exp_alerts: []}
+      - {eval_time: 14m, alertname: NoWebServer, exp_alerts: []}
+      - {eval_time: 14m, alertname: MonitorDown, exp_alerts: []}
+      - {eval_time: 14m, alertname: PostgresAlone, exp_alerts: []}
+      - {eval_time: 14m, alertname: RollbackNeedsPerson, exp_alerts: []}
+      - {eval_time: 14m, alertname: RollbackSlow, exp_alerts: []}
+      - {eval_time: 14m, alertname: TravellersGetErrors, exp_alerts: []}
+
+  - name: a short breaker or a rolling restart is not an alert
+    interval: 10s
+    input_series:
+      - {series: 'travel_breaker_open{agent="hotel"}', values: '0x5 1x4 0x90'}
+      - {series: 'travel_postgres_synced', values: '1x5 0x10 1x90'}
+      - {series: 'up{job="hotel",instance="1"}', values: '1x5 0x9 1x90'}
+      - {series: 'up{job="hotel",instance="2"}', values: '1x90'}
+      - {series: 'up{job="flight"}', values: '1x90'}
+      - {series: 'up{job="help"}', values: '1x90'}
+    alert_rule_test:
+      - {eval_time: 90s, alertname: AgentDown, exp_alerts: []}
+      - {eval_time: 150s, alertname: PostgresAlone, exp_alerts: []}
+
+  - name: two regions
+    interval: 1m
+    input_series:
+      - {series: 'travel_region_copy{region="a"}', values: '1x3 0x20'}
+      - {series: 'travel_region_replaced{region="a"}', values: '0x11 1x12'}
+      - {series: 'travel_region_copy_delay_seconds{region="a"}', values: '40x3 0x20'}
+    alert_rule_test:
+      - {eval_time: 1m, alertname: RegionCopyBehind, exp_alerts: []}
+      - eval_time: 2m
+        alertname: RegionCopyBehind
+        exp_alerts: [{exp_labels: {severity: ticket, region: a}, exp_annotations: {summary: "The other region is 40s behind."}}]
+      - {eval_time: 5m, alertname: RegionCopyMissing, exp_alerts: []}
+      - eval_time: 10m
+        alertname: RegionCopyMissing
+        exp_alerts: [{exp_labels: {severity: ticket, region: a}, exp_annotations: {summary: "No other region follows region a. If this one is lost, so is its data."}}]
+      - {eval_time: 10m, alertname: RegionReplaced, exp_alerts: []}
+      # a replaced region has no copy, and needs none
+      - {eval_time: 20m, alertname: RegionCopyMissing, exp_alerts: []}
+      - eval_time: 20m
+        alertname: RegionReplaced
+        exp_alerts: [{exp_labels: {severity: page, region: a}, exp_annotations: {summary: "Another region has taken over. Region a can't book anything."}}]
+
+  - name: each number alone
+    interval: 1m
+    input_series:
+      - {series: 'travel_breaker_open{agent="hotel",instance="1"}', values: '1x20'}
+      - {series: 'travel_breaker_open{agent="hotel",instance="2"}', values: '0x20'}
+      - {series: 'up{job="flight"}', values: '1x20'}
+      - {series: 'up{job="help"}', values: '1x20'}
+      - {series: 'up{job="hotel"}', values: '1x20'}
+      - {series: 'travel_agent_ready{job="flight",instance="1"}', values: '0x20'}
+      - {series: 'travel_oldest_undo_seconds', values: '840+60x20'}
+      - {series: 'travel_bookings_check_age_seconds', values: '9060+60x20'}
+      - {series: 'travel_backup_age_seconds', values: '93660+60x20'}
+      - {series: 'travel_turns_total{status="503"}', values: '0 1 2 4x17'}
+    alert_rule_test:
+      - {eval_time: 0m, alertname: AgentDown, exp_alerts: []}
+      - eval_time: 2m
+        alertname: AgentDown
+        exp_alerts: [{exp_labels: {severity: page, agent: hotel}, exp_annotations: {summary: "The hotel agent can't be used."}}]
+      - eval_time: 2m
+        alertname: AgentNotReady
+        exp_alerts: [{exp_labels: {severity: ticket, agent: flight, job: flight, instance: "1"}, exp_annotations: {summary: "A copy of the flight agent runs but can't work."}}]
+      - {eval_time: 1m, alertname: RollbackSlow, exp_alerts: []}
+      - eval_time: 4m
+        alertname: RollbackSlow
+        exp_alerts: [{exp_labels: {severity: ticket}, exp_annotations: {summary: "A trip has been trying to undo its bookings for 18m 0s."}}]
+      - {eval_time: 4m, alertname: BookingsCheckMissing, exp_alerts: []}
+      - eval_time: 6m
+        alertname: BookingsCheckMissing
+        exp_alerts: [{exp_labels: {severity: ticket}, exp_annotations: {summary: "No bookings check has finished for 2h 37m 0s."}}]
+      - {eval_time: 9m, alertname: BackupTooOld, exp_alerts: []}
+      - eval_time: 12m
+        alertname: BackupTooOld
+        exp_alerts: [{exp_labels: {severity: ticket}, exp_annotations: {summary: "The newest backup is 1d 2h 13m 0s old."}}]
+      - {eval_time: 2m, alertname: TravellersGetErrors, exp_alerts: []}

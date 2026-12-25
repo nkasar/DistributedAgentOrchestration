@@ -1,0 +1,75 @@
+{
+  "description": "The traveller changes their mind: Claude cancels the confirmed flight by its code.",
+  "models": {
+    "orchestrator": [
+      {
+        "tool": "send_to_agent",
+        "input": {
+          "agent": "flight",
+          "message": "Hi! I need to fly from New York to Paris on 2031-12-15 for 2 people, and I'll need a hotel there too. The cheapest."
+        }
+      },
+      {
+        "tool": "send_to_agent",
+        "input": {
+          "agent": "flight",
+          "message": "1"
+        }
+      },
+      {
+        "tool": "send_to_agent",
+        "input": {
+          "agent": "flight",
+          "message": "Ada Lovelace"
+        }
+      },
+      {
+        "say": "${-1.reply}"
+      },
+      {
+        "tool": "send_to_agent",
+        "input": {
+          "agent": "flight",
+          "message": "Cancel it",
+          "new_task": true,
+          "data": {
+            "action": "cancel_booking",
+            "confirmation": "${2.artifacts.0.confirmation}"
+          }
+        }
+      },
+      {
+        "say": "${-1.reply}"
+      }
+    ]
+  },
+  "turns": [
+    {
+      "user": "Hi! I need to fly from New York to Paris on 2031-12-15 for 2 people, and I'll need a hotel there too. The cheapest, for Ada Lovelace."
+    },
+    {
+      "user": "Please cancel the flight again."
+    }
+  ],
+  "expect": {
+    "outcome": "open",
+    "canceled": [
+      {
+        "type": "flight",
+        "flight_id": "CO792",
+        "destination": "Paris",
+        "passengers": 2,
+        "passenger_name": "Ada Lovelace"
+      }
+    ],
+    "path": [
+      "flight",
+      "flight",
+      "flight",
+      "flight:cancel_booking"
+    ],
+    "model_calls": {
+      "orchestrator": 6
+    }
+  }
+}

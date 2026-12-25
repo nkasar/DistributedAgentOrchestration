@@ -1,0 +1,71 @@
+{
+  "description": "Claude goes down right after the flight was booked, before it could say so: the booking is reported once and not repeated.",
+  "models": {
+    "orchestrator": [
+      {
+        "tool": "send_to_agent",
+        "input": {
+          "agent": "flight",
+          "message": "Fly from New York to Paris on 2031-12-15 for 2 people"
+        }
+      },
+      {
+        "say": "Which one?"
+      },
+      {
+        "tool": "send_to_agent",
+        "input": {
+          "agent": "flight",
+          "message": "cheapest"
+        }
+      },
+      {
+        "say": "Your name?"
+      },
+      {
+        "tool": "send_to_agent",
+        "input": {
+          "agent": "flight",
+          "message": "Ada Lovelace"
+        }
+      },
+      {
+        "down": true
+      }
+    ]
+  },
+  "turns": [
+    {
+      "user": "Fly from New York to Paris on 2031-12-15 for 2 people"
+    },
+    {
+      "user": "cheapest"
+    },
+    {
+      "user": "Ada Lovelace"
+    },
+    {
+      "user": "no"
+    }
+  ],
+  "expect": {
+    "outcome": "completed",
+    "confirmed": [
+      {
+        "type": "flight",
+        "flight_id": "CO792",
+        "passengers": 2,
+        "passenger_name": "Ada Lovelace"
+      }
+    ],
+    "replies": {
+      "3": "Booked!",
+      "4": "no hotel"
+    },
+    "path": [
+      "flight",
+      "flight",
+      "flight"
+    ]
+  }
+}
