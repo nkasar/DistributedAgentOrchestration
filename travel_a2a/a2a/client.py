@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 
 from .. import telemetry
 from ..copies import copies
-from .models import PROTOCOL_VERSION, AgentCard, Message, Task
+from .models import PROTOCOL_VERSION, AgentCard, Artifact, Message, Task, TaskState, TaskStatus
 from .server import BUSY, INTERNAL_ERROR, SETTLE_METHOD, A2AError, A2AServer
 
 AGENT_CARD_PATH = "/.well-known/agent-card.json"
@@ -60,6 +60,11 @@ def _not_sent(e: Exception) -> bool:
         isinstance(reason, OSError) and reason.errno in (errno.EHOSTUNREACH, errno.ENETUNREACH))
 
 
+def not_sent(e: A2AError) -> bool:
+    """It is certain that the agent did not receive the request."""
+    return e.__cause__ is not None and _not_sent(e.__cause__)
+
+
 class HttpTransport:
     """``base_url`` is where the Agent Card is served. JSON-RPC calls go to the URL the
     card publishes in ``supportedInterfaces`` (falling back to ``base_url``).
@@ -79,7 +84,7 @@ class HttpTransport:
             try:
                 answer = self._ask(url, address, host, body)
             except A2AError as e:
-                if e.__cause__ is None or not _not_sent(e.__cause__):
+                if not not_sent(e):
                     raise
                 continue
             if (answer.get("error") or {}).get("code") != BUSY:
@@ -171,9 +176,15 @@ class A2AClient:
         if self.tracer:
             self.tracer.request(self.caller, self.card.name, msg)
         result = self._call("SendMessage", {"message": msg.to_dict()})
-        if "task" not in result:  # the agent may answer with a bare Message instead
-            raise A2AError(INTERNAL_ERROR, "expected a task in the SendMessage response")
-        task = Task.from_dict(result["task"])
+        if "task" in result:
+            task = Task.from_dict(result["task"])
+        elif "message" in result:   # an agent without tasks: its answer is all there is
+            answer = Message.from_dict(result["message"])
+            task = Task(id=answer.task_id or "", context_id=answer.context_id or context_id or "",
+                        status=TaskStatus(state=TaskState.COMPLETED, message=answer),
+                        artifacts=[Artifact(name="answer", parts=answer.parts)])
+        else:
+            raise A2AError(INTERNAL_ERROR, "expected a task or a message in the SendMessage response")
         if self.tracer:
             self.tracer.response(self.card.name, self.caller, task)
         return task

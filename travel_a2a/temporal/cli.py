@@ -94,6 +94,9 @@ async def run_worker(args, settings: Settings, tracer) -> None:
                     else NullSink(), settings.database_url)
     remotes = build_remotes(settings, args.flight_url, args.hotel_url, EventTracer(sink, tracer),
                             help_url=args.help_url)
+    if args.agents:
+        from .plan_cli import load_agents
+        remotes.update(load_agents(args.agents, EventTracer(sink, tracer)))
     where = "remote A2A servers" if args.flight_url else "in-process specialists"
     print(f"Temporal worker on task queue '{TASK_QUEUE}' at {args.address}, using {where}. Ctrl+C to stop.")
     worker = make_worker(client, remotes, settings=settings, sink=sink)

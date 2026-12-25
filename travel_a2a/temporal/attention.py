@@ -9,7 +9,7 @@ from temporalio.client import Client
 from .reconcile import ReconcileReport, ReconcileWorkflow
 from .workflow import ATTENTION
 
-OPEN_TRIPS = "WorkflowType = 'TripWorkflow' AND ExecutionStatus = 'Running'"
+OPEN_TRIPS = "WorkflowType IN ('TripWorkflow', 'AgentWorkflow') AND ExecutionStatus = 'Running'"
 # Temporal sets this after a few failed tries; the limit is in deploy/distributed/temporal/dynamic.yaml
 STUCK = OPEN_TRIPS + " AND TemporalReportedProblems IS NOT NULL"
 

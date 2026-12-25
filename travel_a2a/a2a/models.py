@@ -329,6 +329,7 @@ class AgentCard:
     provider: dict[str, str] | None = None
     documentation_url: str | None = None
     bearer_auth: bool = False         # calls need an Authorization: Bearer token
+    settles: bool = True              # has SETTLE_EXTENSION; many agents of others don't
 
     def to_dict(self) -> dict[str, Any]:
         d: dict[str, Any] = {
@@ -342,7 +343,7 @@ class AgentCard:
             }],
             "capabilities": {"streaming": False, "pushNotifications": False,
                              "extendedAgentCard": False,
-                             "extensions": [SETTLE_EXTENSION]},
+                             "extensions": [SETTLE_EXTENSION] if self.settles else []},
             "defaultInputModes": [TEXT_PLAIN, APPLICATION_JSON],
             "defaultOutputModes": [TEXT_PLAIN, APPLICATION_JSON],
             "skills": [s.to_dict() for s in self.skills],
@@ -365,4 +366,6 @@ class AgentCard:
                          url=chosen.get("url", ""), version=d.get("version", "1.0.0"),
                          provider=d.get("provider"), documentation_url=d.get("documentationUrl"),
                          bearer_auth="bearer" in (d.get("securitySchemes") or {}),
+                         settles=any(e.get("uri") == SETTLE_EXTENSION["uri"] for e in
+                                     (d.get("capabilities") or {}).get("extensions") or []),
                          skills=[AgentSkill.from_dict(s) for s in d.get("skills", [])])

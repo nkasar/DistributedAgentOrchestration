@@ -182,7 +182,7 @@ class A2AServer:
                 result = self._list_tasks(params)
             elif method == "CancelTask":
                 result = self._cancel(params, caller)
-            elif method == SETTLE_METHOD:
+            elif method == SETTLE_METHOD and self.card.settles:
                 result = self._settle(params, caller)
             elif method in _NOT_IMPLEMENTED:
                 raise A2AError(_NOT_IMPLEMENTED[method], f"{method} is not supported by this agent")

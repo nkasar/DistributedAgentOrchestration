@@ -20,6 +20,8 @@ from ..config import Settings
 from ..events import EventSink
 from ..stopping import FINISH_SECONDS
 from .activities import LANE_SIZE, LANES, TravelActivities
+from .agent_workflow import AgentWorkflow
+from .plan_activities import PlanActivities
 from .reconcile import FindBookings, FindConflicts, KeepBooking, Reconciler, ReconcileWorkflow, StaffWorkflow
 from .workflow import TASK_QUEUE, TripWorkflow
 
@@ -144,7 +146,8 @@ def make_worker(client: Client, remotes: dict[str, A2AClient], task_queue: str =
         keep_booking = partial(postgres.keep_booking, settings.database_url)
         find_conflicts = partial(postgres.conflicting_bookings, settings.database_url)
     acts = TravelActivities(remotes, settings=settings, llm_client=llm_client, sink=sink)
-    activities = acts.all
+    everywhere = acts.all + PlanActivities(acts).all
+    activities = list(everywhere)
     if find_bookings:
         reconciler = Reconciler(client, acts, find_bookings, keep_booking, find_conflicts)
         activities += [reconciler.reconcile, reconciler.staff_action]
@@ -153,9 +156,9 @@ def make_worker(client: Client, remotes: dict[str, A2AClient], task_queue: str =
         from ..breaker import BreakerBoard
         board = BreakerBoard(settings.database_url)
     # The main queue also knows every activity: trips from before the lanes use it.
-    main = Worker(client, task_queue=task_queue, workflows=[TripWorkflow, ReconcileWorkflow, StaffWorkflow],
+    main = Worker(client, task_queue=task_queue, workflows=[TripWorkflow, AgentWorkflow, ReconcileWorkflow, StaffWorkflow],
                   activities=activities, graceful_shutdown_timeout=FINISH,
                   max_concurrent_workflow_tasks=WORKFLOW_TASKS)
-    lanes = [Worker(client, task_queue=f"{task_queue}-{lane}", activities=acts.all,
-                    max_concurrent_activities=LANE_SIZE, graceful_shutdown_timeout=FINISH) for lane in LANES]
+    lanes = [Worker(client, task_queue=f"{task_queue}-{lane}", activities=everywhere,
+                    max_concurrent_activities=LANE_SIZE, graceful_shutdown_timeout=FINISH) for lane in dict.fromkeys((*LANES, *remotes))]
     return Workers([main, *lanes], acts, board)

@@ -1,0 +1,14 @@
+{
+  "input": {"customer": "Ada", "item": "lamp", "count": 2, "to": "London"},
+  "steps": [
+    {"name": "stock", "agent": "warehouse",
+     "data": {"action": "reserve", "item": "{input.item}", "count": "{input.count}"},
+     "undo": {"action": "release", "id": "{result.id}"}},
+    {"name": "payment", "agent": "payment",
+     "data": {"action": "charge", "customer": "{input.customer}", "amount": "{stock.price}"},
+     "undo": {"action": "refund", "id": "{result.id}"}},
+    {"name": "parcel", "agent": "shipping", "needs": ["payment"],
+     "data": {"action": "ship", "reservation": "{stock.id}", "to": "{input.to}"},
+     "undo": {"action": "recall", "id": "{result.id}"}}
+  ]
+}

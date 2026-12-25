@@ -198,7 +198,7 @@ class TravelActivities:
         for agent in remotes:
             metrics.expect_agent(agent)
         self._pools = {lane: ThreadPoolExecutor(LANE_SIZE, thread_name_prefix=lane)
-                       for lane in LANES}
+                       for lane in {*LANES, *remotes}}
 
     # --------------------------------------------------------------- A2A calls
     def _client(self, agent: str) -> A2AClient:
@@ -386,8 +386,9 @@ class TravelActivities:
         from ..brains.claude_brain import block_to_dict, create_message, make_client, stream_message
         if self._llm is None:
             self._llm = make_client(self.settings.model_timeout)
-        system = orchestrator_system({k: c.card.to_dict() for k, c in self.remotes.items()})
-        tools = orchestrator_tools(list(self.remotes))
+        mine = {k: c for k, c in self.remotes.items() if k in LANES}     # not the agents of plans
+        system = orchestrator_system({k: c.card.to_dict() for k, c in mine.items()})
+        tools = orchestrator_tools(list(mine))
         started = time.monotonic()
         try:
             if hasattr(self._llm.messages, "stream"):

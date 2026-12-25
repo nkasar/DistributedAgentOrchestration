@@ -1,6 +1,10 @@
-"""CLI for the agent-to-agent travel booking sample.
+"""CLI for distributed agent orchestration: plans with any A2A agents, and the travel example.
 
-Examples
+Any agents (docs/ANY_AGENTS.md; pip install temporalio)
+  python main.py --quiet temporal-plan-demo    # three agents, one order works and one is rolled back
+  python main.py temporal-plan examples/order/plan.json
+
+Travel example
   python main.py demo                         # scripted multi-turn run, offline
   python main.py chat                         # talk to the Travel Agent yourself
   python main.py chat --transport http        # specialists served over HTTP
@@ -215,7 +219,7 @@ def _run_and_leave(command) -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    p = argparse.ArgumentParser(description="Agent-to-agent airline + hotel booking sample")
+    p = argparse.ArgumentParser(description="Distributed agent orchestration, with a travel example")
     p.add_argument("--mode", choices=["mock", "claude"], default="mock",
                    help="mock = offline rule-based brains, claude = Claude-powered agents")
     p.add_argument("--quiet", action="store_true", help="hide the A2A traffic trace")
@@ -258,6 +262,24 @@ def main(argv: list[str] | None = None) -> None:
     tw.add_argument("--hotel-url", help="A2A Hotel Agent URL (default: run in-process)")
     tw.add_argument("--help-url", help="A2A Help Desk Agent URL (default: run in-process)")
     tw.add_argument("--events-url", help="post live events here, e.g. http://127.0.0.1:8000/internal/events")
+    tw.add_argument("--agents", default=os.environ.get("A2A_AGENTS_FILE", ""), metavar="FILE",
+                    help="more A2A agents, for plans (docs/ANY_AGENTS.md)")
+    pl = sub.add_parser("temporal-plan", help="run a plan with any A2A agents (docs/ANY_AGENTS.md)")
+    pl.add_argument("plan", help="JSON file with the steps")
+    pl.add_argument("--input", action="append", default=[], metavar="NAME=VALUE")
+    pl.add_argument("--id", help="a name for this run; the same name can't run twice at the same time")
+    pl.add_argument("--address", default=TEMPORAL)
+    ps = sub.add_parser("temporal-plan-status", help="look at a plan, answer one of its steps, or cancel it")
+    ps.add_argument("--id", required=True)
+    ps.add_argument("--by", default="", metavar="NAME", help="your name, for the record")
+    ps.add_argument("--step", help="the step that waits for you")
+    said = ps.add_mutually_exclusive_group()
+    said.add_argument("--text", default="")
+    said.add_argument("--approve", action="store_true")
+    said.add_argument("--reject", action="store_true")
+    ps.add_argument("--cancel", action="store_true", help="stop, and undo what was done")
+    ps.add_argument("--address", default=TEMPORAL)
+    sub.add_parser("temporal-plan-demo", help="an order by three agents that have nothing to do with travel")
     tc = sub.add_parser("temporal-chat", help="chat through a durable TripWorkflow")
     tc.add_argument("--address", default=TEMPORAL)
     tc.add_argument("--trip-id", help="resume an existing trip workflow")
@@ -387,6 +409,12 @@ def run_temporal(args, settings: Settings) -> None:
         elif args.command == "monitor":
             from travel_a2a.monitor import run_monitor
             asyncio.run(run_monitor(args, settings))
+        elif args.command in ("temporal-plan", "temporal-plan-status"):
+            from travel_a2a.temporal.plan_cli import run_plan
+            _run_and_leave(run_plan(args))
+        elif args.command == "temporal-plan-demo":
+            from travel_a2a.temporal.plan_cli import run_plan_demo
+            asyncio.run(run_plan_demo(settings))
         elif args.command == "temporal-replay":
             asyncio.run(cli.run_replay(args))
         elif args.command == "web":

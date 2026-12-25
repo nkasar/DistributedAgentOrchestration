@@ -1,0 +1,5 @@
+{
+  "warehouse": {"url": "http://127.0.0.1:8011"},
+  "payment": {"url": "http://127.0.0.1:8012"},
+  "shipping": {"url": "http://127.0.0.1:8013"}
+}
