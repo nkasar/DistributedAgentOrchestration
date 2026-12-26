@@ -232,13 +232,15 @@ class Travellers:
 
     def _book(self):
         while not self._stop.is_set():
-            trip = self._new_trip()
+            trip, said = self._new_trip(), []
             for text in BOOKING:
                 began = time.monotonic()
                 result = trip.say_like_the_page(text, 45)
-                self.slowest = max(self.slowest, time.monotonic() - began)
+                took = time.monotonic() - began
+                self.slowest = max(self.slowest, took)
+                said.append(f"{time.strftime('%X')} {text!r} -> after {took:.1f} s: {result['reply'][:300]}")
                 time.sleep(0.3)
-            assert result["status"]["outcome"] == "completed", (trip.id, result)
+            assert result["status"]["outcome"] == "completed", "\n".join([trip.id, *said])
             self.finished.append(result["status"]["bookings"])
 
     def check(self):

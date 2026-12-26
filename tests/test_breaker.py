@@ -49,6 +49,23 @@ def test_failed_tries_on_other_workers_count():
     refused(b)
 
 
+def test_quick_failures_at_the_same_moment_count_once():
+    b, clock, _ = make()
+    for clock.now in (0, 0.1, 0.1, 0.2, 1.9):       # many travellers, one hiccup
+        b.failed(b.enter(), after=0.1)
+    assert b.state == "closed"
+    for clock.now in (3, 6):                        # but it goes on
+        b.failed(b.enter(), after=0.1)
+    refused(b)
+
+
+def test_calls_that_hang_count_one_by_one():
+    b, _, _ = make()
+    for _ in range(3):
+        b.failed(b.enter(), after=5)
+    refused(b)
+
+
 def test_one_test_call_decides():
     b, clock, seen = make()
     fail(b, 3)

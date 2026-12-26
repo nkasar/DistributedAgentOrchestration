@@ -261,8 +261,10 @@ def test_the_foundation_is_gone(system, service, alert):
 
 
 def test_a_lost_copy_an_old_backup_and_a_dead_monitor(system):
-    system.compose("exec", "-T", "backup", "sh", "-c", "touch -d '2 days ago' /backups/*.tar.gz")
-    fires(system, "BackupTooOld")
+    def old_backups():      # again and again: the backup job looks every 5 minutes and may make a new one
+        system.compose("exec", "-T", "backup", "sh", "-c", "touch -d '2 days ago' /backups/*.tar.gz")
+        return "BackupTooOld" in firing(system)
+    wait_for("BackupTooOld", old_backups, 60)
     follow(system, "BackupTooOld", "backup.sh now")
     ends(system, "BackupTooOld")
     system.kill(system.containers("help")[0], system.containers("postgres")[1])

@@ -248,7 +248,7 @@ class TravelActivities:
                 outcome = "rejected"
                 breaker.succeeded(test)     # an answer too, for example "busy"
             else:
-                breaker.failed(test, activity.info().attempt)
+                breaker.failed(test, activity.info().attempt, time.monotonic() - began)
                 if test and patience < math.inf:
                     raise ApplicationError(str(e), type=AGENT_SILENT, non_retryable=True) from e
             raise _again(e) from e

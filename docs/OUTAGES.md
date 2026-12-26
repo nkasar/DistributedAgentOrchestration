@@ -60,7 +60,8 @@ back together.
 
 Each worker has one breaker per agent and one for Claude (`travel_a2a/breaker.py`).
 
-1. After 3 failures in a row it opens. Earlier tries of the same call on another worker count
+1. After 3 failures in a row it opens. Quick failures at the same moment count as one, because a
+   database that moves to its other copy makes every call of that moment fail. Earlier tries of the same call on another worker count
    too. Calls are refused at once, for 10 seconds.
 2. Then the worker asks for the agent's card, in the background, every 10 seconds. While that
    fails, travellers still get their answer at once: nobody waits for a test.

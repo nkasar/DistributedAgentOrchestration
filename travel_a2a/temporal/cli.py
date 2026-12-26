@@ -38,15 +38,21 @@ def _print_result(result: TripResult) -> None:
 async def say(handle, text: str, message_id: str) -> str:
     """Send one chat message. Sending it again with the same id returns the first reply, also
     when the trip has ended since."""
-    try:
-        return await handle.execute_update(TripWorkflow.chat, text, id=message_id)
-    except RPCError as e:
-        if e.status != RPCStatusCode.NOT_FOUND:
-            raise
-        try:        # the trip is over, perhaps because of this very message
-            return await handle.get_update_handle_for(TripWorkflow.chat, message_id).result()
-        except RPCError:
-            raise e from None
+    pauses = [0.5, 1.0]
+    while True:
+        try:
+            return await handle.execute_update(TripWorkflow.chat, text, id=message_id)
+        except RPCError as e:
+            if e.status != RPCStatusCode.NOT_FOUND:
+                raise
+            try:        # the trip is over, perhaps because of this very message
+                return await handle.get_update_handle_for(TripWorkflow.chat, message_id).result()
+            except RPCError:
+                # Or a Temporal server was restarted and has forgotten the message, although it had
+                # accepted it. Sending it again is safe: the id makes it count once.
+                if not pauses:
+                    raise e from None
+        await asyncio.sleep(pauses.pop(0))
 
 
 async def start_trip(client: Client, trip_id: str, idle_timeout: int,

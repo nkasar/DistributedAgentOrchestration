@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import threading
 import time
 from typing import Any, Callable
@@ -23,6 +24,7 @@ from typing import Any, Callable
 from . import metrics
 
 log = logging.getLogger(__name__)
+SAME_MOMENT = 2.0       # seconds, see CircuitBreaker.failed
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS agent_breakers (
@@ -55,6 +57,7 @@ class CircuitBreaker:
         self._stop = threading.Event()
         self._lock = threading.Lock()
         self._failed = 0            # in a row
+        self._failed_at = -math.inf
         self._until = 0.0
         self._testing = False       # half-open: the test call is on its way
         self._told = False          # open because another worker said so
@@ -86,13 +89,19 @@ class CircuitBreaker:
             self.state, self._failed, self._testing, self._told = "closed", 0, False, False
         self._changed()
 
-    def failed(self, test: bool, in_a_row: int = 1) -> None:
-        """``in_a_row``: how often this call has failed by now, other workers' tries included."""
+    def failed(self, test: bool, in_a_row: int = 1, after: float = math.inf) -> None:
+        """``in_a_row``: how often this call has failed by now, other workers' tries included.
+        ``after``: how many seconds it took. Quick failures at the same moment count as one: when a
+        database moves to its other copy, all calls of that moment fail, and the next ones work."""
         with self._lock:
             if not test:
                 if self.state != "closed":
                     return
-                self._failed = max(self._failed + 1, in_a_row)
+                now = self._clock()
+                same = max(after, now - self._failed_at) < SAME_MOMENT
+                if not same:
+                    self._failed_at = now
+                self._failed = max(self._failed + (not same), in_a_row)
                 if not self.failures or self._failed < self.failures:
                     return
             self.state, self._testing, self._told = "open", False, False

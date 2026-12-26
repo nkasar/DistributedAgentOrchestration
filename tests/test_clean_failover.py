@@ -439,3 +439,30 @@ def test_the_upgrade_check_finds_trips_that_would_get_stuck(monkeypatch):
                 monkeypatch.setattr(upgrade, "TripWorkflow", Incompatible)
                 assert list((await replay()).broken) == ["t1"]
     asyncio.run(scenario())
+
+
+def test_a_message_that_temporal_has_forgotten_is_sent_again():
+    """After a restart, a Temporal server may not know a message that it had accepted."""
+    from temporalio.service import RPCError, RPCStatusCode
+    from travel_a2a.temporal.cli import say
+
+    class Trip:
+        def __init__(self, forgets):
+            self.forgets, self.ids = forgets, []
+
+        async def execute_update(self, _update, _text, id):
+            self.ids.append(id)
+            if len(self.ids) <= self.forgets:
+                raise RPCError("update not found", RPCStatusCode.NOT_FOUND, b"")
+            return "hello"
+
+        def get_update_handle_for(self, _update, _id):
+            return self
+
+        async def result(self):
+            raise RPCError("update not found", RPCStatusCode.NOT_FOUND, b"")
+
+    trip = Trip(forgets=1)
+    assert asyncio.run(say(trip, "hi", "m1")) == "hello" and trip.ids == ["m1", "m1"]
+    with pytest.raises(RPCError):       # a trip that is really over still says so, and soon
+        asyncio.run(say(Trip(forgets=99), "hi", "m1"))
